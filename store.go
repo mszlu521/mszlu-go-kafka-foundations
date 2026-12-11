@@ -48,7 +48,7 @@ func applyEvent(ctx context.Context, db *sql.DB, event TicketEvent) error {
 		return err
 	}
 	defer tx.Rollback()
-	result, err := tx.ExecContext(ctx, `INSERT IGNORE INTO ticket_event_inbox (event_id,ticket_id,event_type) VALUES (?,?,?)`, event.ID, event.TicketID, event.Type)
+	result, err := tx.ExecContext(ctx, `INSERT INTO ticket_event_inbox(event_id,ticket_id,event_type) VALUES(?,?,?) ON DUPLICATE KEY UPDATE event_id=event_id`, event.ID, event.TicketID, event.Type)
 	if err != nil {
 		return err
 	}
