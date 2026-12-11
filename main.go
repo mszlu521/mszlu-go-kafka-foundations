@@ -130,13 +130,17 @@ func runConsume(ctx context.Context, args []string) error {
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
+	return consume(ctx, defaultBroker, defaultTopic, *group)
+}
+
+func consume(ctx context.Context, broker, topic, group string) error {
 	db, err := openStore(ctx)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	reader := kafka.NewReader(kafka.ReaderConfig{Brokers: []string{defaultBroker}, Topic: defaultTopic,
-		GroupID: *group, MinBytes: 1, MaxBytes: 10e6, CommitInterval: 0, StartOffset: kafka.FirstOffset})
+	reader := kafka.NewReader(kafka.ReaderConfig{Brokers: []string{broker}, Topic: topic,
+		GroupID: group, MinBytes: 1, MaxBytes: 10e6, CommitInterval: 0, StartOffset: kafka.FirstOffset})
 	defer reader.Close()
 	deadLetterWriter := newWriter(dlqTopic)
 	defer deadLetterWriter.Close()
@@ -148,7 +152,7 @@ func runConsume(ctx context.Context, args []string) error {
 		event, err := validateEvent(message.Value)
 		if err != nil {
 			dead := DeadLetter{SourceTopic: message.Topic, SourcePartition: message.Partition,
-			SourceOffset: message.Offset, Key: string(message.Key), RawValue: message.Value,
+				SourceOffset: message.Offset, Key: string(message.Key), RawValue: message.Value,
 				Reason: err.Error(), RejectedAt: time.Now().UTC()}
 			body, marshalErr := json.Marshal(dead)
 			if marshalErr != nil {
@@ -163,7 +167,7 @@ func runConsume(ctx context.Context, args []string) error {
 		if err := reader.CommitMessages(ctx, message); err != nil {
 			return err
 		}
-		fmt.Printf("group=%s partition=%d offset=%d\n", *group, message.Partition, message.Offset)
+		fmt.Printf("group=%s partition=%d offset=%d\n", group, message.Partition, message.Offset)
 	}
 }
 
