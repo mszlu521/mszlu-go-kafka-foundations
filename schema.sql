@@ -1,0 +1,36 @@
+CREATE DATABASE IF NOT EXISTS go_kafka_lab CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE go_kafka_lab;
+
+CREATE TABLE IF NOT EXISTS ticket_business (
+  ticket_id VARCHAR(80) NOT NULL PRIMARY KEY,
+  status VARCHAR(32) NOT NULL,
+  updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+    ON UPDATE CURRENT_TIMESTAMP(6)
+);
+
+CREATE TABLE IF NOT EXISTS ticket_event_inbox (
+  event_id VARCHAR(80) NOT NULL PRIMARY KEY,
+  ticket_id VARCHAR(80) NOT NULL,
+  event_type VARCHAR(80) NOT NULL,
+  received_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+);
+
+CREATE TABLE IF NOT EXISTS ticket_projection (
+  ticket_id VARCHAR(80) NOT NULL PRIMARY KEY,
+  last_sequence INT NOT NULL,
+  last_event_id VARCHAR(80) NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+    ON UPDATE CURRENT_TIMESTAMP(6)
+);
+
+CREATE TABLE IF NOT EXISTS event_outbox (
+  event_id VARCHAR(80) NOT NULL PRIMARY KEY,
+  aggregate_id VARCHAR(80) NOT NULL,
+  event_type VARCHAR(80) NOT NULL,
+  schema_version INT NOT NULL,
+  payload JSON NOT NULL,
+  created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  published_at TIMESTAMP(6) NULL,
+  INDEX idx_outbox_pending (published_at, created_at)
+);
